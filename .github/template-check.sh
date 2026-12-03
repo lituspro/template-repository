@@ -9,13 +9,8 @@ if ! grep -qE "^## Версия $VERSION " .template/CHANGELOG.md; then
   exit 1
 fi
 
-# Коммит, в котором появился текущий номер версии.
-# До версии 2 папка шаблона называлась .bootstrap.
-BASE=""
-for c in $(git log --format=%H -- .template/VERSION .bootstrap/VERSION); do
-  v=$(git show "$c:.template/VERSION" 2>/dev/null || git show "$c:.bootstrap/VERSION" 2>/dev/null || true)
-  if [ "$v" = "$VERSION" ]; then BASE=$c; fi
-done
+# Коммит, которым выпущена текущая версия: последнее изменение номера.
+BASE=$(git log -1 --format=%H -- .template/VERSION)
 
 CHANGED=$(git diff --name-only "$BASE" HEAD -- \
   AGENTS.md CLAUDE.md GEMINI.md .agents .template docs .editorconfig .gitattributes .gitignore)
