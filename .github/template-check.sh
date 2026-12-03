@@ -18,7 +18,7 @@ for c in $(git log --format=%H -- .template/VERSION .bootstrap/VERSION); do
 done
 
 CHANGED=$(git diff --name-only "$BASE" HEAD -- \
-  AGENTS.md CLAUDE.md .agents .template docs .gemini .editorconfig .gitattributes .gitignore)
+  AGENTS.md CLAUDE.md GEMINI.md .agents .template docs .editorconfig .gitattributes .gitignore)
 if [ -n "$CHANGED" ]; then
   echo "После выпуска версии $VERSION изменились файлы, которые попадают в проекты:"
   echo "$CHANGED"

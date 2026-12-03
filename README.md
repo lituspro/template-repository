@@ -21,7 +21,7 @@
    rm -rf .git
    ```
 
-   Если копируете вручную, возьмите и скрытые файлы и папки, имена которых начинаются с точки: `.agents/`, `.template/`, `.gemini/`, `.github/`, `.editorconfig`, `.gitattributes`, `.gitignore`. Без них агент не найдёт порядок настройки и навыки. В Finder на Mac их показывает сочетание клавиш `Cmd + Shift + .`.
+   Если копируете вручную, возьмите и скрытые файлы и папки, имена которых начинаются с точки: `.agents/`, `.template/`, `.github/`, `.editorconfig`, `.gitattributes`, `.gitignore`. Без них агент не найдёт порядок настройки и навыки. В Finder на Mac их показывает сочетание клавиш `Cmd + Shift + .`.
 
 2. Откройте папку в агенте и напишите, что хотите сделать:
 
@@ -63,14 +63,14 @@
 
 ## Какие агенты поддерживаются
 
-GitHub Copilot, Claude Code, OpenAI Codex, Cursor и Gemini CLI. Все они читают одни правила из [AGENTS.md](AGENTS.md). Copilot, Codex и Cursor находят его сами, Claude Code — через [CLAUDE.md](CLAUDE.md) из одной строки, а Gemini CLI — через `.gemini/settings.json`.
+GitHub Copilot, Claude Code, OpenAI Codex, Cursor и Gemini CLI. Все они читают одни правила из [AGENTS.md](AGENTS.md). Copilot, Codex и Cursor находят его сами. Claude Code и Gemini CLI читают его через файлы из одной строки: [CLAUDE.md](CLAUDE.md) и [GEMINI.md](GEMINI.md).
 
 ## Что внутри
 
 | Путь | Назначение | Что с ним будет |
 | --- | --- | --- |
 | [AGENTS.md](AGENTS.md) | Правила работы агента в проекте | Агент дополнит его под проект |
-| [CLAUDE.md](CLAUDE.md) | Одна строка, по которой Claude Code читает `AGENTS.md` | Остаётся как есть |
+| [CLAUDE.md](CLAUDE.md), [GEMINI.md](GEMINI.md) | По одной строке, по которой Claude Code и Gemini CLI читают `AGENTS.md` | Остаются как есть |
 | [docs/PROJECT.md](docs/PROJECT.md) | Цель, сценарий, технологии, окружения, ход работы | Агент заполнит его во время интервью |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Задачи, идеи, известные проблемы, технический долг | Агент ведёт его сам |
 | [docs/decisions/](docs/decisions/) | Журнал важных решений и их причин | Первая запись — выбранные технологии |
