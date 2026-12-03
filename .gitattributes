@@ -1,0 +1,18 @@
+# Хранить текстовые файлы в Git с переводом строки LF на любой ОС
+* text=auto eol=lf
+
+# Скрипты Windows ожидают CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Двоичные файлы не сравнивать построчно
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.zip binary
+*.woff binary
+*.woff2 binary
