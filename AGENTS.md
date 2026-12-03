@@ -49,6 +49,7 @@
 | Выкладка или публикация | [release](.agents/skills/release/SKILL.md) |
 | Независимая проверка изменения | [review](.agents/skills/review/SKILL.md) |
 | Техобслуживание проекта | [maintenance](.agents/skills/maintenance/SKILL.md) |
+| Обновление проекта до новой версии шаблона | [update-from-template](.agents/skills/update-from-template/SKILL.md) |
 
 Общие правила для любой работы:
 
