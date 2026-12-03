@@ -13,11 +13,13 @@
 | Поиск секретов и блокировка их отправки | Да | Нет, нужна платная GitHub Secret Protection |
 | Анализ кода CodeQL | Да | Нет, нужна платная GitHub Code Security |
 
-Тариф определяется по владельцу репозитория. Для личного репозитория это `gh api user --jq .plan.name` (`free`, `pro` и т. д.). Если репозиторий принадлежит организации, это `gh api orgs/<организация> --jq .plan.name`; без прав администратора организации спроси тариф у владельца. Для приватного репозитория на бесплатном тарифе пропусти недоступные шаги ниже, они отмечены. Защиту тогда дают хуки с gitleaks, проверка `check` в CI и правило в [AGENTS.md](../AGENTS.md) сливать запрос только после успешной проверки. Объясни владельцу эту разницу простыми словами. Актуальные условия сверяй с [документацией GitHub](https://docs.github.com/en/get-started/learning-about-github/githubs-plans).
+Тариф определяется по владельцу репозитория. Для личного репозитория это `gh api user --jq .plan.name` (`free`, `pro` и т. д.). Если репозиторий принадлежит организации, это `gh api orgs/<организация> --jq .plan.name`; без прав администратора организации спроси тариф у владельца. Если команда ничего не вывела, токену не хватает права читать тариф: спроси владельца. Можно и просто попробовать создать правило из раздела 4: ответ с кодом 403 означает, что на этом тарифе оно недоступно. Для приватного репозитория на бесплатном тарифе пропусти недоступные шаги ниже, они отмечены. Защиту тогда дают хуки с gitleaks, проверка `check` в CI и правило в [AGENTS.md](../AGENTS.md) сливать запрос только после успешной проверки. Объясни владельцу эту разницу простыми словами. Актуальные условия сверяй с [документацией GitHub](https://docs.github.com/en/get-started/learning-about-github/githubs-plans).
 
 ## Порядок
 
-Разделы 1–3 выполняй на шаге «GitHub» этапа сборки. Раздел 4, защиту `main`, выполняй самым последним действием настройки, на этапе очистки. На это две причины. Правило ссылается на проверку `check`, которую GitHub должен сначала увидеть. А после включения правила прямые отправки в `main` отклоняются даже у владельца, поэтому документы и очистку нужно отправить раньше. Раздел 5 описывает работу после настройки: перенеси его порядок в [AGENTS.md](../AGENTS.md).
+Разделы 1–3 выполняй на шаге «GitHub» этапа сборки. Раздел 4, защиту `main`, выполняй самым последним действием настройки, на этапе завершения. На это две причины. Правило ссылается на проверку `check`, которую GitHub должен сначала увидеть. А после включения правила прямые отправки в `main` отклоняются даже у владельца, поэтому документы и очистку нужно отправить раньше. Раздел 5 описывает работу после настройки: перенеси его порядок в [AGENTS.md](../AGENTS.md).
+
+В командах и в workflow основная ветка называется `main`. Если в существующем репозитории она называется иначе, узнай имя командой `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name` и подставляй его.
 
 ## 1. Репозиторий
 
@@ -31,11 +33,11 @@
    gh repo edit --description "<описание>" \
      --enable-squash-merge --enable-merge-commit=false --enable-rebase-merge=false \
      --delete-branch-on-merge
-   # Только для публичного репозитория или платного тарифа:
-   gh repo edit --enable-auto-merge
    gh api -X PATCH repos/{owner}/{repo} \
      -f squash_merge_commit_title=PR_TITLE -f squash_merge_commit_message=PR_BODY
    ```
+
+   Автослияние включи отдельно, только для публичного репозитория или платного тарифа: `gh repo edit --enable-auto-merge`.
 
 4. Включи оповещения и автоматические исправления уязвимых зависимостей:
 
@@ -62,6 +64,7 @@ name: check
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
 
@@ -77,14 +80,24 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
+      - name: Заголовок запроса на слияние по Conventional Commits
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$TITLE" | grep -qE '^(feat|fix|docs|test|refactor|perf|build|ci|chore)(\([a-z0-9._/-]+\))?!?: .+'
       - uses: actions/checkout@<полный SHA> # <тег версии>
         with:
           persist-credentials: false
+          fetch-depth: 0
       # Установка среды по файлу версий, например jdx/mise-action
       # или actions/setup-node с node-version-file.
       - run: <установка зависимостей строго по lock-файлу>
       - run: <команда check>
+      - run: <поиск секретов во всей истории, например gitleaks git --redact --no-banner>
 ```
+
+Первый и последний шаги повторяют то, что делают локальные хуки. Хуки работают только там, где выполнен `setup`, а в свежей копии и у облачных агентов их нет. Заголовок запроса проверяется, потому что при squash он становится сообщением коммита в `main`. Для поиска секретов нужна вся история (`fetch-depth: 0`) и gitleaks той же версии, что и локально.
 
 Каждый внешний action закрепляй полным SHA официального выпуска с тегом в комментарии. SHA получай в момент настройки, а не из памяти:
 
@@ -98,7 +111,7 @@ gh api repos/$repo/git/ref/tags/$tag --jq '.object.type + " " + .object.sha'
 
 Создай также `.github/dependabot.yml` по разделу 3. Проверь, что `check` проходит локально, закоммить оба файла и отправь: `git push`. Найди запуск командой `gh run list --workflow check.yml --limit 1` и дождись результата: `gh run watch <id> --exit-status`. Если проверка упала, посмотри журнал (`gh run view <id> --log-failed`), исправь причину и повтори.
 
-Секреты для тестов передавай через `gh secret set <ИМЯ>` и только в тестовом режиме провайдера. [Безопасное использование Actions](https://docs.github.com/en/actions/reference/security/secure-use)
+Лучше, чтобы `check` не требовал секретов. Если тестовые ключи всё же нужны, передавай их через `gh secret set <ИМЯ>` и только в тестовом режиме провайдера. Запросам Dependabot обычные секреты недоступны, поэтому добавь те же тестовые ключи и для него: `gh secret set <ИМЯ> --app dependabot`. Иначе проверки его запросов будут падать. [Безопасное использование Actions](https://docs.github.com/en/actions/reference/security/secure-use)
 
 ## 3. Dependabot
 
@@ -113,6 +126,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
     groups:
       actions:
         patterns: ["*"]
@@ -122,16 +138,21 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    commit-message:
+      prefix: build
+      include: scope
     groups:
       minor-and-patch:
         update-types: [minor, patch]
 ```
 
+`commit-message` делает заголовки запросов Dependabot вида `build(deps): bump …`, чтобы они проходили проверку формата.
+
 Как разбирать запросы Dependabot, описано в навыке [update-dependencies](../.agents/skills/update-dependencies/SKILL.md). [Настройки Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)
 
 ## 4. Защита `main`
 
-Только для публичного репозитория или платного тарифа. Выполняй в самом конце настройки, после отправки итогового коммита и успешного запуска workflow. Создай ruleset. Он запрещает удаление и перезапись истории `main`, а при работе через запросы на слияние требует успешной проверки:
+Только для публичного репозитория или платного тарифа. Выполняй в самом конце настройки, после отправки итогового коммита и успешного запуска workflow. Создай ruleset. Он запрещает удаление и перезапись истории `main`, а при работе через запросы на слияние требует успешной проверки на ветке, в которую уже включены последние изменения `main`. Так два изменения, проверенные по отдельности, не сломают проект вместе:
 
 ```bash
 gh api -X POST repos/{owner}/{repo}/rulesets --input - <<'EOF'
@@ -151,7 +172,7 @@ gh api -X POST repos/{owner}/{repo}/rulesets --input - <<'EOF'
       "required_review_thread_resolution": false
     }},
     {"type": "required_status_checks", "parameters": {
-      "strict_required_status_checks_policy": false,
+      "strict_required_status_checks_policy": true,
       "required_status_checks": [{"context": "check"}]
     }}
   ]
@@ -163,4 +184,4 @@ EOF
 
 ## 5. Работа через запросы на слияние
 
-Агент создаёт ветку под задачу, делает коммиты, отправляет ветку и открывает запрос на слияние с явным заголовком: `gh pr create --title "<тип(область): что сделано>" --body "<что изменилось и как проверить>"`. Не используй `--fill`: при нескольких коммитах он берёт заголовок из названия ветки. Затем включает автослияние после проверок (`gh pr merge --squash --auto`) и сообщает владельцу ссылку. Если защиты `main` нет, автослияние недоступно: дождись проверок командой `gh pr checks --watch` и слей запрос командой `gh pr merge --squash`. Заголовок запроса оформляется по Conventional Commits, потому что при squash он становится сообщением коммита в `main`.
+Агент создаёт ветку под задачу, делает коммиты, отправляет ветку и открывает запрос на слияние с явным заголовком: `gh pr create --title "<тип(область): что сделано>" --body "<что изменилось и как проверить>"`. Не используй `--fill`: при нескольких коммитах он берёт заголовок из названия ветки. Затем включает автослияние после проверок (`gh pr merge --squash --auto`) и сообщает владельцу ссылку. Если GitHub сообщает, что ветка отстала от `main`, обнови её командой `gh pr update-branch` и дождись проверок заново. Если защиты `main` нет, автослияние недоступно: дождись проверок командой `gh pr checks --watch` и слей запрос командой `gh pr merge --squash`. Заголовок запроса оформляется по Conventional Commits, потому что при squash он становится сообщением коммита в `main`.
