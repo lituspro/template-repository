@@ -127,7 +127,7 @@ updates:
         update-types: [minor, patch]
 ```
 
-Запиши в [AGENTS.md](../AGENTS.md) правило: обновление с успешной проверкой и без мажорных версий можно сливать, а мажорное обновление агент разбирает отдельной задачей. [Настройки Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)
+Как разбирать запросы Dependabot, описано в навыке [update-dependencies](../.agents/skills/update-dependencies/SKILL.md). [Настройки Dependabot](https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference)
 
 ## 4. Защита `main`
 
