@@ -37,7 +37,7 @@
 ### Безопасность
 
 - Права проверяются в слое доступа к данным и в каждом серверном действии. Файл `proxy.ts` (бывший `middleware.ts`) только перенаправляет и ставит заголовки: проверка прав в нём не считается защитой.
-- **Политика CSP через nonce.** Nonce создаётся в `proxy.ts` на каждый запрос, политика содержит `'strict-dynamic'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`. Nonce работает только при формировании страницы на каждый запрос, поэтому выбор «статика или nonce» записывается в план для каждого шаблона страницы. [CSP в Next.js](https://nextjs.org/docs/app/guides/content-security-policy)
+- **Политика CSP через nonce.** Nonce создаётся в `proxy.ts` на каждый запрос, политика содержит `'strict-dynamic'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` и `frame-ancestors 'none'`. Если приложение открывается внутри чужой страницы, например Telegram Mini App в веб-версии Telegram, `frame-ancestors` перечисляет точные разрешённые адреса, а сквозная проверка открывает приложение во фрейме. Nonce работает только при формировании страницы на каждый запрос: страница с nonce явно включает такое формирование, например вызовом `await connection()`, а выбор «статика или nonce» записывается в план для каждого шаблона страницы. [CSP в Next.js](https://nextjs.org/docs/app/guides/content-security-policy)
 - Остальные заголовки: `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`.
 - Формы проверяются на сервере, защищены от спама скрытым полем или CAPTCHA и ограничены по частоте по разделу Е [baseline.md](../baseline.md).
 - `serverActions.allowedOrigins` перечисляет точные адреса. Шаблон вида `*.example.com` недопустим, если на поддоменах живёт чужой или пользовательский контент.
@@ -92,11 +92,11 @@
 
 ### Ловушки
 
-- **Next.js 16** (октябрь 2025) переименовал `middleware.ts` в `proxy.ts` и сделал `params`, `searchParams`, `cookies()` и `headers()` только асинхронными. Старые приёмы `export const revalidate`, `unstable_cache` и `experimental.ppr` заменены `'use cache'`. Без `'use cache'` всё формируется на каждый запрос. [Next.js 16](https://nextjs.org/blog/next-16)
+- **Next.js 16** (октябрь 2025) переименовал `middleware.ts` в `proxy.ts` и сделал `params`, `searchParams`, `cookies()` и `headers()` только асинхронными. Старые приёмы `export const revalidate`, `unstable_cache` и `experimental.ppr` заменены `'use cache'`. [Next.js 16](https://nextjs.org/blog/next-16)
 - Чтение `cookies()` внутри `'use cache'`, в том числе через вложенную функцию, может пройти `next build` и упасть только под `next start`. Поэтому сквозные проверки идут на рабочей сборке, а не на `next dev`.
 - **CVE-2025-29927:** обход проверки в промежуточном слое через заголовок `x-middleware-subrequest`, исправлен в Next.js 15.2.3 и 14.2.25. Урок: проверка прав живёт в слое данных.
 - **CVE-2025-55182 (React2Shell):** удалённое выполнение кода без входа через серверные компоненты React 19.0–19.2.0 в Next.js 15 и 16 с App Router. Исправлено в React 19.0.1, 19.1.2, 19.2.1 и Next.js 15.5.7, 16.0.7. Версии Next.js и React не ниже исправленных, обновления безопасности Dependabot включены. [Vercel](https://vercel.com/changelog/cve-2025-55182)
-- Nonce в CSP молча отключает статическую генерацию страницы.
+- Статическая страница получает HTML без подходящего nonce, и браузер блокирует её скрипты. Страницы с nonce явно формируются на каждый запрос, а сквозная проверка ловит ошибки CSP в консоли.
 - Значения `NEXT_PUBLIC_` вшиваются в код при сборке. Одна сборка для пробной и рабочей версии получит одинаковые значения: сборка делается для каждого окружения отдельно.
 - Совместимость TypeScript и ESLint с плагинами Next.js — по разделу «Известные ловушки» [stack.md](../stack.md).
 
