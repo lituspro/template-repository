@@ -13,3 +13,6 @@ CLAUDE.local.md
 Thumbs.db
 *.swp
 *.swo
+
+# Отдельные копии репозитория, которые создаёт Claude Code
+.claude/worktrees/
