@@ -26,7 +26,18 @@
 1. Проверь вход: `gh auth status`. Если входа нет, попроси владельца выполнить `gh auth login` в своём терминале.
 2. Подключи репозиторий:
    - **Нового репозитория нет.** Создай его без отправки веток: `gh repo create <имя> --private --source=. --remote=origin` (или `--public`). Затем отправь `main`: `git push -u origin main`. Хук защиты `main` разрешает первую отправку, которая создаёт ветку на GitHub.
-   - **Владелец уже создал репозиторий.** Узнай адрес, проверь доступ и содержимое: `gh repo view <владелец>/<имя> --json name,isEmpty,viewerPermission`. Если репозиторий пустой, выполни `git remote add origin <адрес>` и `git push -u origin main`. Если в нём уже есть файлы, например README или лицензия, созданные GitHub, покажи владельцу список. Удалённую историю не перезаписывай: с согласия владельца объедини её с историей проекта. Выполни `git pull origin main --allow-unrelated-histories --no-rebase`, разреши конфликты в пользу файлов проекта, сохрани коммит слияния и отправь его разовым исключением по [git.md](git.md): `GUARD_ALLOW_MAIN_PUSH=1 git push -u origin main`.
+   - **Владелец уже создал репозиторий.** Узнай адрес, проверь доступ и содержимое: `gh repo view <владелец>/<имя> --json name,isEmpty,viewerPermission`. Подключи его: `git remote add origin <адрес>`. Если репозиторий пустой, отправь `main`: `git push -u origin main`. Если в нём уже есть файлы, например README или лицензия, созданные GitHub, покажи владельцу список. Удалённую историю не перезаписывай: с согласия владельца объедини её с историей проекта в `main` и вернись в ветку шага:
+
+     ```bash
+     git switch main
+     git pull origin main --allow-unrelated-histories --no-rebase
+     # разреши конфликты в пользу файлов проекта и сохрани коммит слияния
+     GUARD_ALLOW_MAIN_PUSH=1 git push -u origin main
+     git switch <ветка шага>
+     git merge main
+     ```
+
+     Отправка с `GUARD_ALLOW_MAIN_PUSH=1` — разовое исключение по [git.md](git.md).
 3. Настрой слияние: только squash, удаление ветки после слияния, автослияние после проверок.
 
    ```bash
