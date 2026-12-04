@@ -19,14 +19,17 @@
 - **Публикация без долгоживущих токенов.** Используй trusted publishing из GitHub Actions: [PyPI](https://docs.pypi.org/trusted-publishers/), [npm](https://docs.npmjs.com/trusted-publishers).
 - **Примеры в README работают.** Они проверяются тестами или запускаются в CI.
 
-## Варианты стека
+## Рекомендуемый стек
 
-| Экосистема | Примеры |
-| --- | --- |
-| Python | `pyproject.toml`, сборка и публикация через uv |
-| TypeScript | tsdown или tsup для сборки, проверка экспорта через publint и Are the Types Wrong |
-| Go | Модуль с семантическими тегами, без отдельной публикации |
-| Rust | Cargo и crates.io |
+По умолчанию берётся вариант из второго столбца. Версии и совместимость проверяются по [stack.md](../stack.md).
+
+| Часть | Рекомендуем | Когда выбрать другое |
+| --- | --- | --- |
+| TypeScript | tsdown для сборки, publint и Are the Types Wrong для проверки экспорта, changesets для версий | release-please, если версии удобнее выпускать по Conventional Commits. tsup больше не развивается |
+| Python | `uv build` с hatchling | — |
+| Go | Модуль с семантическими тегами | — |
+| Rust | Cargo и crates.io | — |
+| Публикация | Trusted publishing из GitHub Actions | — |
 
 ## Как проверить первый сценарий
 
