@@ -16,3 +16,7 @@ Thumbs.db
 
 # Отдельные копии репозитория, которые создаёт Claude Code
 .claude/worktrees/
+
+# Служебные файлы Godot
+.godot/
+*.translation
