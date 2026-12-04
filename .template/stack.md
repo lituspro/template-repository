@@ -41,7 +41,7 @@
 | Формат | Prettier | Ruff format | gofmt |
 | Линтер | ESLint (flat config) с typescript-eslint в режиме проверки типов | Ruff с широким набором правил | golangci-lint |
 | Типы | TypeScript `strict` с `noUncheckedIndexedAccess` | pyright в строгом режиме | компилятор |
-| Границы частей | Зависимости пакетов в `package.json` и строгость pnpm; dependency-cruiser для правил внутри пакета | import-linter | пакеты `internal`, depguard |
+| Границы частей | dependency-cruiser для направлений между приложениями и пакетами и внутри них; строгость pnpm не даёт импортировать необъявленное | import-linter | пакеты `internal`, depguard |
 | Мёртвый код и зависимости | knip | deptry, vulture | staticcheck |
 | Тесты | Vitest, для компонентов — режим браузера; Playwright для сквозных | pytest | `go test -race` |
 | Хуки | [Lefthook](https://lefthook.dev/) с `glob`, `{staged_files}` и `stage_fixed` | Lefthook | Lefthook |

@@ -4,7 +4,7 @@
 
 ## Ветка на каждую задачу
 
-- Любая задача начинается с новой ветки от свежего `main`: `git switch main`, `git pull`, если есть удалённый репозиторий, затем `git switch -c <тип>/<коротко-о-задаче>`. Тип совпадает с типом Conventional Commits: `feat/`, `fix/`, `refactor/`, `docs/`, `build/`, `chore/`. Например, `feat/repair-request-form`.
+- Любая задача начинается с новой ветки от свежего `main`: `git switch main`, `git pull --ff-only`, если есть удалённый репозиторий, затем `git switch -c <тип>/<коротко-о-задаче>`. Тип совпадает с типом Conventional Commits: `feat/`, `fix/`, `refactor/`, `docs/`, `build/`, `chore/`. Например, `feat/repair-request-form`.
 - Одна ветка — одна задача. Попутную находку не делай в той же ветке: запиши её в [docs/ROADMAP.md](../docs/ROADMAP.md) или сделай отдельной задачей.
 - Прямые коммиты в `main` запрещены, исключение — оформление слияния ветки. Запрет проверяет хук из раздела «Защита main».
 
@@ -36,7 +36,10 @@
 Правила в [AGENTS.md](../AGENTS.md) агент может нарушить по ошибке, поэтому главные запреты проверяет git. Хуки ставит команда `setup` вместе с остальными хуками по разделу Г [baseline.md](baseline.md). Защита одинаково работает во всех агентах и в терминале владельца:
 
 - `pre-commit` отклоняет коммит в `main`, если это не оформление слияния;
+- `pre-rebase` отклоняет rebase ветки `main`: её обновляют только командой `git pull --ff-only`;
 - `pre-push` отклоняет перезапись истории и удаление `main`, а при работе через запросы на слияние — и прямую отправку в `main`.
+
+Для `git cherry-pick` и `git reset` в Git нет хука, поэтому в `main` их не используют. Если такой коммит всё же появится, его остановит `pre-push` или защита `main` на GitHub.
 
 Скрипт для `scripts/git-guard.sh`. Если основная ветка называется иначе, замени `main=main`:
 
@@ -45,13 +48,19 @@
 # Защита основной ветки. Вызывается git-хуками pre-commit и pre-push.
 set -eu
 main=main
+on_main() { [ "$(git symbolic-ref --short -q HEAD || true)" = "$main" ]; }
 case "${1:-}" in
   pre-commit)
-    branch=$(git symbolic-ref --short -q HEAD || true)
-    if [ "$branch" = "$main" ] \
+    if on_main \
       && [ ! -f "$(git rev-parse --git-path SQUASH_MSG)" ] \
       && [ ! -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then
       echo "Коммит прямо в $main запрещён. Создай ветку задачи: git switch -c <тип>/<задача>" >&2
+      exit 1
+    fi
+    ;;
+  pre-rebase)
+    if [ "${3:-}" = "$main" ] || { [ -z "${3:-}" ] && on_main; }; then
+      echo "Rebase ветки $main запрещён. Обновляй её командой git pull --ff-only." >&2
       exit 1
     fi
     ;;
@@ -72,7 +81,7 @@ case "${1:-}" in
       fi
     done
     ;;
-  *) echo "usage: git-guard.sh pre-commit|pre-push" >&2; exit 2 ;;
+  *) echo "usage: git-guard.sh pre-commit|pre-rebase|pre-push" >&2; exit 2 ;;
 esac
 ```
 
@@ -83,6 +92,10 @@ pre-commit:
   commands:
     protect-main:
       run: sh scripts/git-guard.sh pre-commit
+pre-rebase:
+  commands:
+    protect-main:
+      run: sh scripts/git-guard.sh pre-rebase {0}
 pre-push:
   commands:
     protect-main:
@@ -90,7 +103,7 @@ pre-push:
       use_stdin: true
 ```
 
-Первая отправка, которая создаёт `main` на GitHub, разрешена. Если проект работает без запросов на слияние и `main` отправляется напрямую, задай `GUARD_ALLOW_MAIN_PUSH=1` в команде отправки и запиши это в [AGENTS.md](../AGENTS.md). Ключ `--no-verify` пропускает хуки, поэтому он запрещён в [AGENTS.md](../AGENTS.md), в настройках агентов по [agents.md](agents.md) и, если есть GitHub, продублирован защитой `main` на сервере.
+Первая отправка, которая создаёт `main` на GitHub, разрешена. Прямая отправка в уже существующую `main` разрешается переменной `GUARD_ALLOW_MAIN_PUSH=1` только в двух случаях: проект работает без запросов на слияние, и это записано в [AGENTS.md](../AGENTS.md), или владелец согласовал разовое исключение, например объединение с историей непустого репозитория на GitHub по [github.md](github.md). Ключ `--no-verify` пропускает хуки, поэтому он запрещён в [AGENTS.md](../AGENTS.md), в настройках агентов по [agents.md](agents.md) и, если есть GitHub, продублирован защитой `main` на сервере.
 
 ## Параллельная работа агентов
 

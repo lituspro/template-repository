@@ -35,8 +35,12 @@
 {
   "permissions": {
     "deny": [
-      "Read(./.env)",
       "Read(./**/.env)",
+      "Read(./**/.env.local)",
+      "Read(./**/.env.*.local)",
+      "Read(./**/.env.production)",
+      "Read(./**/.env.development)",
+      "Read(./**/.env.test)",
       "Bash(git * --no-verify*)",
       "Bash(git push --force*)",
       "Bash(git push * --force*)",
@@ -47,7 +51,7 @@
 }
 ```
 
-Личные настройки Claude Code (`.claude/settings.local.json`) в Git не попадают, они перечислены в `.gitignore`.
+Шаблоны `./**/` охватывают и корень, и папки приложений. Файл `.env.example` остаётся доступным: в нём только безопасные примеры. Если проект хранит секреты в файлах с другими именами, добавь их сюда же. Личные настройки Claude Code (`.claude/settings.local.json`) в Git не попадают, они перечислены в `.gitignore`.
 
 Для остальных агентов используй их штатные средства, если владелец работает в них постоянно: хуки Copilot в `.github/hooks/*.json`, правила Codex в `.codex/rules/`, настройки Cursor и Gemini CLI. Формат каждого бери из актуальной документации и проверяй, что запрет срабатывает: попроси агента выполнить запрещённую команду и убедись в отказе.
 
